@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="description" content="Chronos - The Ultimate Timeline Calculator">
 <title>Chronos • Ultimate Timeline</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
@@ -12,42 +13,47 @@
     :root {
         /* Dark Mode (Default) */
         --bg-color: #050505;
-        --card-bg: rgba(20, 20, 25, 0.65);
+        --card-bg: rgba(20, 20, 25, 0.75); /* Slightly more opacity for legibility */
         --text-main: #ffffff;
         --text-sub: #a1a1aa;
         --primary: #00f2ff;
         --secondary: #bd00ff;
         --accent-glow: rgba(0, 242, 255, 0.15);
-        --input-bg: rgba(0, 0, 0, 0.3);
+        --input-bg: rgba(0, 0, 0, 0.4);
         --border: rgba(255, 255, 255, 0.1);
         --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+        --font-family: 'Inter', sans-serif;
     }
 
-    /* Light Mode Override Class */
+    /* Light Mode Override */
     body.light-mode {
         --bg-color: #f0f4f8;
-        --card-bg: rgba(255, 255, 255, 0.65);
+        --card-bg: rgba(255, 255, 255, 0.8);
         --text-main: #1e293b;
         --text-sub: #64748b;
-        --primary: #2563eb;     /* Deep Blue */
-        --secondary: #7c3aed;   /* Violet */
-        --accent-glow: rgba(37, 99, 235, 0.1);
-        --input-bg: rgba(255, 255, 255, 0.6);
+        --primary: #2563eb;
+        --secondary: #7c3aed;
+        --accent-glow: rgba(37, 99, 235, 0.15);
+        --input-bg: rgba(255, 255, 255, 0.7);
         --border: rgba(0, 0, 0, 0.08);
-        --shadow: 0 25px 50px -12px rgba(100, 116, 139, 0.25);
+        --shadow: 0 25px 50px -12px rgba(100, 116, 139, 0.2);
     }
 
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     body {
-        font-family: 'Inter', sans-serif;
+        font-family: var(--font-family);
         background: var(--bg-color);
-        height: 100vh;
-        overflow: hidden;
+        /* Use dvh for mobile address bar handling */
+        min-height: 100dvh; 
+        width: 100%;
+        overflow-x: hidden;
+        overflow-y: auto; /* Allow scrolling on small screens */
         display: flex;
         justify-content: center;
         align-items: center;
         transition: background 0.5s ease;
+        position: relative;
     }
 
     /* ================= 3D CANVAS ================= */
@@ -55,6 +61,7 @@
         position: fixed;
         inset: 0;
         z-index: 0;
+        pointer-events: none; /* Let clicks pass through */
     }
 
     /* ================= LOADING SCREEN ================= */
@@ -67,12 +74,12 @@
         flex-direction: column;
         justify-content: center;
         align-items: center;
-        transition: opacity 0.8s ease, visibility 0.8s;
+        transition: opacity 0.6s ease, visibility 0.6s;
     }
 
     .ring-loader {
-        width: 80px;
-        height: 80px;
+        width: 60px;
+        height: 60px;
         border: 4px solid rgba(255,255,255,0.1);
         border-radius: 50%;
         border-top-color: var(--primary);
@@ -83,7 +90,7 @@
     .ring-loader::before {
         content: '';
         position: absolute;
-        inset: -10px;
+        inset: -4px;
         border-radius: 50%;
         border: 4px solid transparent;
         border-bottom-color: var(--secondary);
@@ -91,35 +98,39 @@
     }
 
     .load-text {
-        margin-top: 25px;
+        margin-top: 20px;
         font-family: 'Courier New', monospace;
-        letter-spacing: 4px;
+        letter-spacing: 3px;
         color: var(--primary);
-        font-size: 0.8rem;
+        font-size: 0.75rem;
         text-transform: uppercase;
         animation: pulse 1s infinite alternate;
     }
 
-    /* ================= MAIN CARD ================= */
+    /* ================= MAIN LAYOUT ================= */
     .scene {
-        perspective: 1000px;
+        position: relative;
         z-index: 10;
         width: 100%;
-        max-width: 460px;
+        max-width: 480px;
         padding: 20px;
+        perspective: 1200px; /* Deeper perspective */
+        margin: auto;
     }
 
     .card {
         background: var(--card-bg);
-        backdrop-filter: blur(24px);
-        -webkit-backdrop-filter: blur(24px);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
         border: 1px solid var(--border);
         border-radius: 24px;
-        padding: 35px;
+        padding: 30px;
         box-shadow: var(--shadow);
         position: relative;
         transform-style: preserve-3d;
-        transition: transform 0.1s, background 0.5s;
+        /* Transition only background/border, transform handled by JS loop for performance */
+        transition: background 0.5s ease, border-color 0.5s ease; 
+        will-change: transform;
     }
 
     /* ================= HEADER & TOGGLE ================= */
@@ -131,63 +142,62 @@
     }
 
     .title-group h1 {
-        font-size: 1.8rem;
+        font-size: 1.75rem;
         font-weight: 800;
         background: linear-gradient(135deg, var(--primary), var(--secondary));
         -webkit-background-clip: text;
         color: transparent;
         letter-spacing: -0.5px;
+        line-height: 1.2;
     }
 
     .title-group p {
-        font-size: 0.75rem;
+        font-size: 0.8rem;
         color: var(--text-sub);
-        font-weight: 600;
+        font-weight: 500;
         margin-top: 4px;
     }
 
-    /* Toggle Switch */
     .theme-switch {
-        width: 50px;
+        width: 48px;
         height: 28px;
         background: var(--input-bg);
         border: 1px solid var(--border);
         border-radius: 20px;
         position: relative;
         cursor: pointer;
-        display: flex;
-        align-items: center;
-        padding: 2px;
-        transition: 0.3s;
+        flex-shrink: 0;
     }
 
     .switch-knob {
-        width: 22px;
-        height: 22px;
+        width: 20px;
+        height: 20px;
         background: #fff;
         border-radius: 50%;
         position: absolute;
+        top: 3px;
         left: 3px;
-        transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
         display: flex;
         justify-content: center;
         align-items: center;
-        font-size: 12px;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        font-size: 11px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
     }
 
     body.light-mode .switch-knob {
-        transform: translateX(22px);
-        background: #ffcc00; /* Sun color */
+        transform: translateX(20px);
+        background: #fbbf24;
+        color: #78350f;
     }
 
-    /* ================= SPLIT INPUTS ================= */
+    /* ================= FORM ELEMENTS ================= */
     .label-text {
         display: block;
         font-size: 0.75rem;
         color: var(--text-sub);
         font-weight: 600;
-        margin-bottom: 8px;
+        margin-bottom: 10px;
         text-transform: uppercase;
         letter-spacing: 0.5px;
     }
@@ -204,10 +214,11 @@
         color: var(--text-main);
         border-radius: 12px;
         padding: 14px;
-        font-size: 0.95rem;
+        font-size: 1rem; /* Better for mobile input zoom prevention */
         outline: none;
-        transition: 0.3s;
-        font-family: 'Inter', sans-serif;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        font-family: var(--font-family);
+        width: 100%;
     }
 
     .input-field:focus {
@@ -215,94 +226,112 @@
         box-shadow: 0 0 0 3px var(--accent-glow);
     }
 
-    /* Specific widths for DD / MM / YYYY */
-    #inpDay { flex: 1; text-align: center; } /* 20%ish */
-    #inpMonth { flex: 2; cursor: pointer; }   /* 40%ish */
-    #inpYear { flex: 1.2; text-align: center;}/* 25%ish */
+    /* Layout weighting */
+    #inpDay { flex: 1; min-width: 60px; text-align: center; } 
+    #inpMonth { flex: 2; min-width: 100px; cursor: pointer; }   
+    #inpYear { flex: 1.5; min-width: 80px; text-align: center;}
 
-    /* Custom Select Arrow */
     select {
         appearance: none;
         background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23888888%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
         background-repeat: no-repeat;
         background-position: right 12px top 50%;
         background-size: 10px auto;
+        padding-right: 30px;
     }
 
-    /* ================= BUTTON ================= */
     .btn-calc {
         width: 100%;
-        padding: 16px;
+        padding: 18px;
         border-radius: 14px;
         border: none;
         background: linear-gradient(135deg, var(--primary), var(--secondary));
         color: #fff;
         font-weight: 700;
-        font-size: 1rem;
+        font-size: 0.95rem;
         cursor: pointer;
-        transition: transform 0.2s, box-shadow 0.2s;
+        transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
         text-transform: uppercase;
         letter-spacing: 1px;
+        position: relative;
+        overflow: hidden;
     }
 
     .btn-calc:hover {
         transform: translateY(-2px);
-        box-shadow: 0 10px 20px var(--accent-glow);
+        box-shadow: 0 10px 25px var(--accent-glow);
     }
-
     .btn-calc:active { transform: scale(0.98); }
 
-    /* ================= RESULT ================= */
+    /* ================= RESULT AREA ================= */
     .result-area {
-        margin-top: 25px;
-        padding-top: 20px;
+        margin-top: 30px;
+        padding-top: 25px;
         border-top: 1px solid var(--border);
-        min-height: 80px;
         opacity: 0;
         transform: translateY(10px);
-        transition: 0.4s ease;
+        transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        display: none; /* Hide initially to prevent layout jumps */
     }
     
-    .result-area.visible { opacity: 1; transform: translateY(0); }
+    .result-area.visible { 
+        display: block; 
+        opacity: 1; 
+        transform: translateY(0); 
+    }
 
     .stat-row {
         display: flex;
         justify-content: space-between;
-        margin-bottom: 10px;
-        font-size: 0.9rem;
+        margin-bottom: 12px;
+        font-size: 0.95rem;
     }
     .stat-label { color: var(--text-sub); }
-    .stat-value { color: var(--text-main); font-weight: 600; }
+    .stat-value { color: var(--text-main); font-weight: 600; text-align: right; }
     
     .big-age {
         text-align: center;
-        font-size: 1.3rem;
+        font-size: 1.25rem;
         font-weight: 800;
         color: var(--primary);
-        margin-top: 15px;
-        padding: 15px;
+        margin-top: 20px;
+        padding: 20px;
         background: var(--input-bg);
-        border-radius: 12px;
+        border-radius: 16px;
         border: 1px solid var(--border);
+        line-height: 1.5;
+        box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
     }
 
-    /* ================= ANIMATIONS ================= */
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @keyframes pulse { 0% { opacity: 0.4; } 100% { opacity: 1; } }
-    
-    /* Utility for date picker separator */
+    /* Divider */
     .divider {
         text-align: center;
-        margin: 15px 0;
-        font-size: 0.75rem;
+        margin: 20px 0;
+        font-size: 0.7rem;
         color: var(--text-sub);
         position: relative;
+        font-weight: 600;
     }
     .divider::before, .divider::after {
         content: ''; position: absolute; top: 50%; width: 40%; height: 1px; background: var(--border);
     }
     .divider::before { left: 0; }
     .divider::after { right: 0; }
+
+    /* ================= MEDIA QUERIES (RESPONSIVENESS) ================= */
+    @media (max-width: 480px) {
+        .card { padding: 25px 20px; }
+        .split-input-container { flex-direction: column; gap: 12px; }
+        .title-group h1 { font-size: 1.5rem; }
+        .divider::before, .divider::after { width: 35%; }
+        
+        /* On mobile, disable 3D tilt interaction for better scrolling */
+        .scene { perspective: none; }
+        .card { transform: none !important; }
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulse { 0% { opacity: 0.4; } 100% { opacity: 1; } }
 
 </style>
 </head>
@@ -321,9 +350,9 @@
         <div class="header-row">
             <div class="title-group">
                 <h1>Chronos</h1>
-                <p>My DOB (fixed)</p>
+                <p>DOB: Feb 09, 2010</p>
             </div>
-            <div class="theme-switch" onclick="toggleTheme()">
+            <div class="theme-switch" onclick="toggleTheme()" aria-label="Toggle Theme">
                 <div class="switch-knob" id="knobIcon">🌙</div>
             </div>
         </div>
@@ -349,10 +378,10 @@
             <input type="number" id="inpYear" class="input-field" placeholder="YYYY" min="2010" max="2100">
         </div>
 
-        <div class="divider">OR PICKER</div>
+        <div class="divider">OR QUICK PICK</div>
 
         <div class="split-input-container" style="margin-bottom: 25px;">
-            <input type="date" id="classicPicker" class="input-field" style="width: 100%;">
+            <input type="date" id="classicPicker" class="input-field">
         </div>
 
         <button class="btn-calc" onclick="calculate()">Calculate Timeline</button>
@@ -375,104 +404,148 @@
 </div>
 
 <script>
+/* ================= CONFIG ================= */
+const FIXED_BIRTH = new Date(2010, 1, 9); // Feb 09 2010
+let isDark = true;
+
 /* ================= AUDIO ENGINE ================= */
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
-const audio = new AudioCtx();
+let audioCtx;
+
+function initAudio() {
+    if (!audioCtx) audioCtx = new AudioCtx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+}
 
 function playTone(freq, type, dur) {
-    if(audio.state === 'suspended') audio.resume();
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
+    if (!audioCtx) initAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
     osc.type = type;
-    osc.frequency.setValueAtTime(freq, audio.currentTime);
-    gain.gain.setValueAtTime(0.05, audio.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.03, audioCtx.currentTime); // Lower volume
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
     osc.connect(gain);
-    gain.connect(audio.destination);
+    gain.connect(audioCtx.destination);
     osc.start();
-    osc.stop(audio.currentTime + dur);
+    osc.stop(audioCtx.currentTime + dur);
 }
 
 const sfx = {
-    hover: () => playTone(400, 'sine', 0.1),
-    click: () => playTone(800, 'triangle', 0.1),
+    hover: () => playTone(300, 'sine', 0.05),
+    click: () => playTone(600, 'triangle', 0.1),
     success: () => {
-        setTimeout(() => playTone(440, 'sine', 0.5), 0);
-        setTimeout(() => playTone(554, 'sine', 0.5), 100);
-        setTimeout(() => playTone(659, 'sine', 0.8), 200);
+        setTimeout(() => playTone(440, 'sine', 0.4), 0);
+        setTimeout(() => playTone(554, 'sine', 0.4), 100);
+        setTimeout(() => playTone(659, 'sine', 0.6), 200);
     },
     error: () => {
-        playTone(150, 'sawtooth', 0.2);
-        setTimeout(() => playTone(120, 'sawtooth', 0.2), 100);
+        playTone(150, 'sawtooth', 0.3);
+        setTimeout(() => playTone(120, 'sawtooth', 0.3), 100);
     }
 };
 
-/* ================= 3D BACKGROUND (THREE.JS) ================= */
-let scene, camera, renderer, particlesMaterial;
+/* ================= 3D BACKGROUND (OPTIMIZED) ================= */
+let scene, camera, renderer, particlesMaterial, starMesh;
+let targetX = 0, targetY = 0; // Mouse targets
 
 function init3D() {
     const canvas = document.getElementById('world');
+    
+    // Create Scene
     scene = new THREE.Scene();
-    // Default Dark Fog
     scene.fog = new THREE.FogExp2(0x050505, 0.002);
 
+    // Camera
     camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
     camera.position.z = 50;
 
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    // Renderer - Optimize Pixel Ratio
+    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false }); // Disable AA for perf
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Cap at 2x
 
     // Particles
     const geometry = new THREE.BufferGeometry();
-    const count = 2500;
+    const count = 2000;
     const pos = new Float32Array(count * 3);
-    for(let i=0; i<count*3; i++) pos[i] = (Math.random()-0.5)*200;
+    for(let i=0; i<count*3; i++) {
+        pos[i] = (Math.random()-0.5) * 200;
+    }
     geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
 
     particlesMaterial = new THREE.PointsMaterial({
-        size: 0.3,
-        color: 0x00f2ff, // Cyan default
+        size: 0.4,
+        color: 0x00f2ff,
         transparent: true,
-        opacity: 0.8
+        opacity: 0.8,
+        sizeAttenuation: true
     });
 
-    const starMesh = new THREE.Points(geometry, particlesMaterial);
+    starMesh = new THREE.Points(geometry, particlesMaterial);
     scene.add(starMesh);
 
-    // Animation Loop
-    let mouseX = 0;
-    let mouseY = 0;
+    // Mouse Tracking
     document.addEventListener('mousemove', e => {
-        mouseX = (e.clientX - window.innerWidth/2) * 0.05;
-        mouseY = (e.clientY - window.innerHeight/2) * 0.05;
+        targetX = (e.clientX - window.innerWidth/2) * 0.05;
+        targetY = (e.clientY - window.innerHeight/2) * 0.05;
+        // Also update card tilt target
+        cardTargetX = (window.innerWidth / 2 - e.pageX) / 35;
+        cardTargetY = (window.innerHeight / 2 - e.pageY) / 35;
     });
 
-    const animate = () => {
-        requestAnimationFrame(animate);
-        starMesh.rotation.y += 0.001;
-        starMesh.rotation.x += 0.0005;
-        
-        // Gentle parallax based on mouse
-        camera.position.x += (mouseX - camera.position.x) * 0.05;
-        camera.position.y += (-mouseY - camera.position.y) * 0.05;
-        camera.lookAt(scene.position);
-        
-        renderer.render(scene, camera);
-    };
     animate();
 }
 
+function animate() {
+    requestAnimationFrame(animate);
+
+    // 1. Particle Rotation
+    if(starMesh) {
+        starMesh.rotation.y += 0.0008;
+        starMesh.rotation.x += 0.0004;
+    }
+    
+    // 2. Camera Parallax (Lerp for smoothness)
+    camera.position.x += (targetX - camera.position.x) * 0.05;
+    camera.position.y += (-targetY - camera.position.y) * 0.05;
+    camera.lookAt(scene.position);
+    
+    // 3. Render 3D
+    renderer.render(scene, camera);
+
+    // 4. Update Card Tilt (in same loop to save resources)
+    updateCardTilt();
+}
+
+/* ================= CARD TILT LOGIC (OPTIMIZED) ================= */
+const card = document.getElementById('card');
+let cardTargetX = 0, cardTargetY = 0;
+let cardCurrentX = 0, cardCurrentY = 0;
+const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+function updateCardTilt() {
+    if (isTouch) return; // Disable tilt on touch devices for performance
+
+    // Linear Interpolation for smooth tilt
+    cardCurrentX += (cardTargetX - cardCurrentX) * 0.1;
+    cardCurrentY += (cardTargetY - cardCurrentY) * 0.1;
+
+    // Apply transform only if difference is noticeable (Micro-optimization)
+    if(Math.abs(cardTargetX - cardCurrentX) > 0.01 || Math.abs(cardTargetY - cardCurrentY) > 0.01) {
+        card.style.transform = `perspective(1000px) rotateY(${cardCurrentX}deg) rotateX(${cardCurrentY}deg)`;
+    }
+}
+
+/* ================= UI LOGIC ================= */
 window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-/* ================= THEME LOGIC ================= */
-let isDark = true;
-
 function toggleTheme() {
+    initAudio();
     isDark = !isDark;
     const body = document.body;
     const knob = document.getElementById('knobIcon');
@@ -481,23 +554,20 @@ function toggleTheme() {
 
     if(isDark) {
         body.classList.remove('light-mode');
-        knob.innerHTML = '🌙'; // Moon
-        // Update 3D Scene to Dark
+        knob.innerText = '🌙'; 
         scene.fog.color.setHex(0x050505);
-        particlesMaterial.color.setHex(0x00f2ff); // Cyan
+        particlesMaterial.color.setHex(0x00f2ff);
     } else {
         body.classList.add('light-mode');
-        knob.innerHTML = '☀️'; // Sun
-        // Update 3D Scene to Light
-        scene.fog.color.setHex(0xf0f4f8); // Match light bg
-        particlesMaterial.color.setHex(0x2563eb); // Blue stars
+        knob.innerText = '☀️'; 
+        scene.fog.color.setHex(0xf0f4f8);
+        particlesMaterial.color.setHex(0x2563eb);
     }
 }
 
-/* ================= CALCULATION LOGIC ================= */
-const FIXED_BIRTH = new Date(2010, 1, 9); // Feb 09 2010
-
+/* ================= CALCULATOR ================= */
 function calculate() {
+    initAudio();
     const dVal = document.getElementById('inpDay').value;
     const mVal = document.getElementById('inpMonth').value;
     const yVal = document.getElementById('inpYear').value;
@@ -505,29 +575,25 @@ function calculate() {
 
     let targetDate = null;
 
-    // Prioritize Split Input
     if (dVal && mVal && yVal) {
-        // Construct date
         targetDate = new Date(parseInt(yVal), parseInt(mVal), parseInt(dVal));
-        // Validate day overflow (e.g. Feb 31 -> March)
         if (targetDate.getMonth() !== parseInt(mVal)) {
-            alertError("Invalid date for this month!");
+            alertError("Invalid date (e.g. Feb 30)");
             return;
         }
     } else if (pickerVal) {
         targetDate = new Date(pickerVal);
     } else {
-        alertError("Please enter a full date!");
+        alertError("Please enter a valid date");
         return;
     }
 
-    // Logic Check
     if (targetDate < FIXED_BIRTH) {
-        alertError("Travel forward in time, not back!");
+        alertError("Cannot travel before 2010!");
         return;
     }
 
-    // Math
+    // Calculation
     let y = targetDate.getFullYear() - FIXED_BIRTH.getFullYear();
     let m = targetDate.getMonth() - FIXED_BIRTH.getMonth();
     let d = targetDate.getDate() - FIXED_BIRTH.getDate();
@@ -545,48 +611,59 @@ function calculate() {
     const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
     document.getElementById('resDay').innerText = days[targetDate.getDay()];
     document.getElementById('resDate').innerText = targetDate.toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
-    document.getElementById('resAge').innerHTML = `${y} Years &nbsp; ${m} Months &nbsp; ${d} Days`;
+    document.getElementById('resAge').innerHTML = `
+        <span style="font-size:1.4em; display:block; margin-bottom:5px;">${y} Years</span>
+        ${m} Months &nbsp;•&nbsp; ${d} Days
+    `;
     
-    // Animate Result
     const resBox = document.getElementById('resultArea');
-    resBox.classList.remove('visible');
-    setTimeout(() => resBox.classList.add('visible'), 50);
+    resBox.classList.add('visible');
     
+    // Smooth scroll to result on mobile if needed
+    if(window.innerWidth < 480) {
+        setTimeout(() => {
+            resBox.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        }, 100);
+    }
+
     sfx.success();
 }
 
 function alertError(msg) {
     sfx.error();
+    const resBox = document.getElementById('resultArea');
     const ageBox = document.getElementById('resAge');
-    ageBox.innerText = "⚠️ " + msg;
-    ageBox.style.color = "#ff4d4d";
-    document.getElementById('resultArea').classList.add('visible');
-    setTimeout(() => { ageBox.style.color = ""; }, 3000);
+    
+    resBox.classList.add('visible');
+    const originalText = ageBox.innerHTML;
+    
+    ageBox.innerHTML = `<span style="color:#ff4d4d">⚠️ ${msg}</span>`;
+    
+    setTimeout(() => {
+        if(ageBox.innerHTML.includes('⚠️')) {
+            ageBox.innerHTML = "Waiting for input...";
+            ageBox.style.color = "";
+        }
+    }, 3000);
 }
 
-/* ================= UI TILT EFFECT ================= */
-const card = document.getElementById('card');
-document.addEventListener('mousemove', (e) => {
-    const x = (window.innerWidth / 2 - e.pageX) / 30;
-    const y = (window.innerHeight / 2 - e.pageY) / 30;
-    card.style.transform = `perspective(1000px) rotateY(${x}deg) rotateX(${y}deg)`;
-});
-
-/* ================= INITIALIZATION ================= */
+/* ================= STARTUP ================= */
 window.addEventListener('load', () => {
     init3D();
     
-    // UI Interactions
+    // Add hover sound to inputs
     document.querySelectorAll('input, select, button').forEach(el => {
-        el.addEventListener('mouseenter', sfx.hover);
+        el.addEventListener('mouseenter', () => {
+            if(!('ontouchstart' in window)) sfx.hover();
+        });
     });
 
     // Remove Loader
     setTimeout(() => {
         const loader = document.getElementById('loader');
         loader.style.opacity = '0';
-        setTimeout(() => loader.style.display = 'none', 800);
-    }, 1500);
+        setTimeout(() => loader.style.display = 'none', 600);
+    }, 1200);
 });
 
 </script>
